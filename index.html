@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Craft fair booth profit calculator — break-even pieces, pace and pay an hour</title>
+<meta name="description" content="Work out how many pieces a craft fair booth has to sell before the fee, travel, prep hours and card fees are paid — and what the day pays an hour. Free, nothing leaves your browser.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231b1c1f'/%3E%3Cpath d='M14 46 32 16l18 30z' fill='none' stroke='%23f5c451' stroke-width='4'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --ink:#191a1d; --muted:#5d6168; --line:#e2e0d9; --paper:#fbfaf6; --card:#ffffff;
+    --accent:#8a5a12; --accent-soft:#f6e7c9; --good:#1f6b45; --bad:#992b2b;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);
+       font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+  header{max-width:1080px;margin:0 auto;padding:34px 20px 10px}
+  h1{font-size:clamp(26px,4vw,38px);line-height:1.15;margin:0 0 10px;letter-spacing:-.01em}
+  .lede{max-width:62ch;color:var(--muted);margin:0 0 6px}
+  main{max-width:1080px;margin:0 auto;padding:6px 20px 40px}
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:22px;align-items:start}
+  @media(max-width:820px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 18px 16px}
+  .card h2{font-size:15px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 14px;font-weight:600}
+  label{display:block;font-size:13px;color:var(--muted);margin:0 0 4px}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+  .row.one{grid-template-columns:1fr}
+  select,input{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:#fff;
+                font:inherit;font-size:15px;color:var(--ink)}
+  select:focus,input:focus{outline:2px solid #d9c7a6;outline-offset:1px}
+  .hint{font-size:12px;color:var(--muted);margin:6px 0 0}
+  .preset{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+  .preset button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 11px;
+                  font:inherit;font-size:13px;color:var(--ink);cursor:pointer}
+  .preset button[aria-pressed="true"]{background:var(--accent-soft);border-color:#e0c98f;color:#4a3208}
+  .kpi{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 14px}
+  .kpi div{background:#fcfbf7;border:1px solid var(--line);border-radius:11px;padding:12px}
+  .kpi b{display:block;font:600 26px/1.1 var(--mono);letter-spacing:-.02em}
+  .kpi span{display:block;font-size:12.5px;color:var(--muted);margin-top:4px}
+  .kpi .neg b{color:var(--bad)} .kpi .pos b{color:var(--good)}
+  table{width:100%;border-collapse:collapse;font-size:14.5px}
+  th,td{text-align:left;padding:7px 0;border-bottom:1px solid var(--line)}
+  th{font-weight:500;color:var(--muted);font-size:13px}
+  td.num,th.num{text-align:right;font-family:var(--mono)}
+  .warn{margin:14px 0 0;padding:12px 14px;border-left:3px solid #c98a2b;background:#fdf6e9;border-radius:0 10px 10px 0;font-size:14px}
+  .warn p{margin:0 0 6px} .warn p:last-child{margin:0}
+  .fine{font-size:12.5px;color:var(--muted);margin:14px 0 0}
+  footer{max-width:1080px;margin:0 auto;padding:0 20px 48px;color:var(--muted);font-size:13.5px}
+  footer a{color:var(--accent)}
+  .bar{height:9px;border-radius:99px;background:#eee9dc;overflow:hidden;margin:10px 0 4px}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,#e3c07a,#8a5a12);width:0}
+</style>
+</head>
+<body>
+<header>
+  <h1>The booth costs the same whether the piece is $15 or $44.</h1>
+  <p class="lede">Nine crafts, three shapes of fair, and the one number that decides whether to pay the
+    application fee: how many pieces the day has to sell — and how fast, through the hours you are standing there.</p>
+</header>
+
+<main>
+<div class="grid">
+  <section class="card">
+    <h2>The booth</h2>
+    <div class="preset" id="crafts" role="group" aria-label="Craft"></div>
+    <div class="row">
+      <div><label for="fair">Fair</label><select id="fair"></select></div>
+      <div><label for="margin">Margin on the tag (%)</label><input id="margin" type="number" step="1" min="0" max="89" value="55"></div>
+    </div>
+
+    <h2 style="margin-top:18px">The piece</h2>
+    <div class="row">
+      <div><label for="material">Material a piece ($)</label><input id="material" type="number" step="0.01" min="0"></div>
+      <div><label for="packaging">Packaging a piece ($)</label><input id="packaging" type="number" step="0.01" min="0"></div>
+    </div>
+    <div class="row">
+      <div><label for="minutes">Hands-on minutes a piece</label><input id="minutes" type="number" step="1" min="0"></div>
+      <div><label for="labor">Your rate an hour ($)</label><input id="labor" type="number" step="1" min="0"></div>
+    </div>
+    <div class="row">
+      <div><label for="failure">Reject rate (%)</label><input id="failure" type="number" step="0.5" min="0" max="99"></div>
+      <div><label for="rack">Price on the table ($, blank = margin price)</label><input id="rack" type="number" step="0.01" min="0" placeholder="auto"></div>
+    </div>
+
+    <h2 style="margin-top:18px">The day</h2>
+    <div class="row">
+      <div><label for="fee">Booth fee ($)</label><input id="fee" type="number" step="1" min="0"></div>
+      <div><label for="travel">Travel and parking ($)</label><input id="travel" type="number" step="1" min="0"></div>
+    </div>
+    <div class="row">
+      <div><label for="other">Other day costs ($)</label><input id="other" type="number" step="1" min="0"></div>
+      <div><label for="days">Selling days</label><input id="days" type="number" step="1" min="1" max="30"></div>
+    </div>
+    <div class="row">
+      <div><label for="hours">Selling hours a day</label><input id="hours" type="number" step="0.5" min="0" max="24"></div>
+      <div><label for="setup">Setup and packing hours</label><input id="setup" type="number" step="0.5" min="0"></div>
+    </div>
+    <div class="row">
+      <div><label for="stock">Pieces on the table</label><input id="stock" type="number" step="1" min="0"></div>
+      <div><label for="expect">Sales you expect</label><input id="expect" type="number" step="1" min="0"></div>
+    </div>
+    <div class="row">
+      <div><label for="cardPct">Card reader (%)</label><input id="cardPct" type="number" step="0.1" min="0" max="10" value="2.6"></div>
+      <div><label for="cardFixed">Card fixed fee ($)</label><input id="cardFixed" type="number" step="0.01" min="0" max="10" value="0.10"></div>
+    </div>
+    <p class="hint">Nothing you type leaves this page. The card reader is what the stall actually pays: 2.6% + $0.10 is a common square-style rate.</p>
+  </section>
+
+  <section class="card" aria-live="polite">
+    <h2>What the day has to do</h2>
+    <div class="kpi">
+      <div id="kpiBe" class="neg"><b id="be">—</b><span>pieces before the day is paid for</span></div>
+      <div><b id="pace">—</b><span>one sale every … minutes</span></div>
+      <div id="kpiProfit"><b id="profit">—</b><span>profit at the sales you expect</span></div>
+      <div id="kpiHour"><b id="hour">—</b><span>paid an hour, prep hours included</span></div>
+    </div>
+    <div class="bar" aria-hidden="true"><i id="barFill"></i></div>
+    <div class="fine" id="barNote">—</div>
+
+    <table style="margin-top:16px">
+      <tbody>
+        <tr><th>Cost a piece</th><td class="num" id="cost">—</td></tr>
+        <tr><th>Tag on the table</th><td class="num" id="tag">—</td></tr>
+        <tr><th>Card fee a sale</th><td class="num" id="cardFee">—</td></tr>
+        <tr><th>Keeps a sale</th><td class="num" id="keep">—</td></tr>
+        <tr><th>Booth, travel, other</th><td class="num" id="dayCost">—</td></tr>
+        <tr><th>Prep hours at your rate</th><td class="num" id="prep">—</td></tr>
+        <tr><th>Fixed cost of the day</th><td class="num" id="fixed">—</td></tr>
+        <tr><th>Revenue to break even</th><td class="num" id="beRevenue">—</td></tr>
+        <tr><th>Stock on the table</th><td class="num" id="stockCost">—</td></tr>
+        <tr><th>Left over after the fair</th><td class="num" id="unsold">—</td></tr>
+      </tbody>
+    </table>
+    <div class="warn" id="warnings" hidden></div>
+    <p class="fine">The figures are CraftQuote's own booth engine: the same arithmetic that runs
+      <a href="https://craftquote-14u.pages.dev/tools/craft-fair-booth-profit-calculator">the online calculator</a>.
+      A planning estimate, not a promise about your fair.</p>
+  </section>
+</div>
+</main>
+
+<footer>
+  <p><strong>Craft fair booth pricing calculator</strong> · free and MIT-licensed. Take it apart, change the card fee
+     to your reader's, ship it inside your own tooling.</p>
+  <p>More free tools: <a href="https://craftquote-14u.pages.dev/tools/laser-cutting-cost-calculator">laser cost</a> ·
+     <a href="https://craftquote-14u.pages.dev/tools/wholesale-craft-pricing-calculator">wholesale pricing</a> ·
+     <a href="https://craftquote-14u.pages.dev/tools/craft-platform-profit-calculator">channel profit</a> ·
+     <a href="https://craftquote-14u.pages.dev/tools/craft-fair-booth-profit-calculator">booth profit (online)</a>.</p>
+  <p>Free PDF + CSV kit with the nine crafts priced at three fairs:
+     <a href="https://gjsdly.gumroad.com/l/craftquote-pricing-booth-kit">Craft seller pricing, Etsy fees &amp; booth break-even ($0)</a>.
+     The paid app keeps a material library, quotes and a customer PDF: <a href="https://gjsdly.gumroad.com/l/craftquote-pro">CraftQuote Pro</a>.</p>
+</footer>
+
+<script>
+/* ---------------------------------------------------------------- presets */
+var CRAFTS = {
+  "laser":          {label:"Laser cutting & engraving", material:1.40, packaging:1.50, minutes:6,   labor:35, failure:3},
+  "print3d":        {label:"3D printing",               material:1.00, packaging:2.00, minutes:120, labor:25, failure:8},
+  "cnc":            {label:"CNC machining & routing",   material:2.50, packaging:3.00, minutes:18,  labor:45, failure:5},
+  "embroidery":     {label:"Embroidery & apparel",      material:4.50, packaging:1.20, minutes:12,  labor:30, failure:2},
+  "dtf":            {label:"Custom apparel (DTF)",      material:1.10, packaging:1.20, minutes:4,   labor:28, failure:5},
+  "stickers":       {label:"Stickers & goods",          material:0.85, packaging:0.60, minutes:2,   labor:25, failure:3},
+  "woodworking":    {label:"Woodworking",               material:9.50, packaging:3.00, minutes:45,  labor:40, failure:4},
+  "resin-candles":  {label:"Resin & candles",           material:32.00,packaging:1.80, minutes:20,  labor:30, failure:8},
+  "bakery":         {label:"Custom bakery",             material:1.80, packaging:1.50, minutes:25,  labor:25, failure:4}
+};
+var FAIRS = {
+  "village": {label:"$150 village fair, 1 day",  fee:150, travel:60,  other:15, days:1, hours:6, setup:3, stock:40,  expect:32},
+  "craft":   {label:"$350 craft fair, 2 days",   fee:350, travel:90,  other:25, days:2, hours:6, setup:4, stock:60,  expect:45},
+  "art":     {label:"$900 art fair, 3 days",     fee:900, travel:240, other:80, days:3, hours:6, setup:6, stock:110, expect:70}
+};
+
+/* ------------------------------------------------------------- arithmetic */
+function roundTo(value, digits){
+  var p = Math.pow(10, digits == null ? 2 : digits);
+  return Math.round((value + Number.EPSILON) * p) / p;
+}
+function roundUpTo(value, step){
+  if (!(step > 0)) return value;
+  return roundTo(Math.ceil(roundTo(value / step, 8)) * step, 2);
+}
+function num(value, fallback){
+  var n = parseFloat(value);
+  return isFinite(n) ? n : (fallback === undefined ? 0 : fallback);
+}
+
+/* One booth, one day. Key names match boothcalc.py so the test suite can hold
+   the page and the CLI to the same cent. */
+function boothOf(raw){
+  var i = raw || {};
+  var material = num(i.material_cost), packaging = num(i.packaging);
+  var minutes = num(i.minutes), laborRate = num(i.labor_rate);
+  var failure = num(i.failure), margin = num(i.margin, 55), step = num(i.step, 0.5);
+  var rack = (i.rack_price === null || i.rack_price === undefined || i.rack_price === "") ? null : num(i.rack_price);
+  var cardPct = num(i.card_pct, 2.6), cardFixed = num(i.card_fixed, 0.10);
+  var fee = num(i.fee), travel = num(i.travel), other = num(i.other);
+  var days = Math.max(1, Math.round(num(i.days, 1)));
+  var hours = num(i.hours), setupHours = num(i.setup_hours);
+  var stock = Math.max(0, Math.round(num(i.stock)));
+  var expected = Math.max(0, Math.round(num(i.expect)));
+
+  var laborPerUnit = (minutes / 60) * laborRate;
+  var base = material + laborPerUnit;
+  var scrap = failure < 100 ? 1 / (1 - failure / 100) : Infinity;
+  var unitCost = base * scrap;
+  var costPerUnit = unitCost + packaging;
+
+  var suggested = roundUpTo(costPerUnit / (1 - margin / 100), step);
+  var price = rack === null ? suggested : rack;
+
+  var cardFee = price * (cardPct / 100) + cardFixed;
+  var keep = price - cardFee - costPerUnit;
+  var marginPct = price > 0 ? (keep / price) * 100 : 0;
+
+  var hoursAtBooth = days * hours;
+  var prep = setupHours * laborRate;
+  var fixed = fee + travel + other + prep;
+
+  var breakEven = null, breakEvenRevenue = null;
+  if (fixed > 0){
+    if (keep > 0){
+      breakEven = Math.ceil(fixed / keep - 1e-9);
+      breakEvenRevenue = roundTo(breakEven * price, 2);
+    }
+  } else { breakEven = 0; breakEvenRevenue = 0; }
+
+  var salesPerHour = (breakEven !== null && hoursAtBooth > 0) ? breakEven / hoursAtBooth : null;
+  var minutesPerSale = salesPerHour ? 60 / salesPerHour : null;
+  var dayBreakEven = breakEven === null ? null : Math.ceil(breakEven / days);
+
+  var profit = null, hourly = null, marginAtExpected = null;
+  if (expected > 0){
+    profit = roundTo(expected * keep - fixed, 2);
+    var worked = hoursAtBooth + setupHours;
+    if (worked > 0) hourly = roundTo(profit / worked, 2);
+    if (expected * price > 0) marginAtExpected = roundTo((profit / (expected * price)) * 100, 2);
+  }
+
+  var stockCost = roundTo(stock * costPerUnit, 2);
+  var unitsShort = breakEven === null ? 0 : Math.max(0, breakEven - stock);
+  var soldThrough = (stock > 0 && expected > 0) ? roundTo(Math.min(100, (expected / stock) * 100), 1) : null;
+  var unsold = (stock > 0 && expected > 0) ? Math.max(0, stock - expected) : null;
+  var unsoldCost = unsold === null ? null : roundTo(unsold * costPerUnit, 2);
+
+  var warnings = [];
+  if (keep <= 0) warnings.push("At $" + price.toFixed(2) + " a piece the sale keeps nothing: $" +
+    costPerUnit.toFixed(2) + " of cost plus $" + cardFee.toFixed(2) + " of card fee. No number of pieces pays for the booth.");
+  if (breakEven !== null && stock > 0 && breakEven > stock) warnings.push("Break-even is " + breakEven +
+    " pieces and the table holds " + stock + " — this fair cannot pay for itself without a second box.");
+  if (profit !== null && profit < 0) warnings.push("At " + expected + " pieces the day loses $" +
+    Math.abs(profit).toFixed(2) + " — the booth costs $" + fixed.toFixed(2) + ".");
+  if (salesPerHour !== null && salesPerHour > 6) warnings.push("That is a sale every " +
+    Math.max(1, Math.round(minutesPerSale)) + " minutes through the day — a busy fair, not a normal one.");
+  if (expected > stock && stock > 0) warnings.push("You expect " + expected + " sales from " + stock +
+    " pieces on the table — the extra has to come out of the car.");
+  if (failure >= 15) warnings.push("A " + Math.round(failure) + "% reject rate adds " +
+    roundTo(scrap, 2).toFixed(2) + "x to every piece before it reaches the table.");
+  if (minutes === 0 && laborRate === 0) warnings.push("No hands-on time entered — the hours in each piece are not in this price.");
+  if (prep > 0 && prep > fee + travel + other) warnings.push("Setup and packing time costs $" + prep.toFixed(2) +
+    " — more than the booth itself. Two fairs with the same fee are not the same day.");
+
+  return {
+    engine_version: "1.0.0",
+    breakdown: {
+      material_per_unit: roundTo(material, 4), packaging_per_unit: roundTo(packaging, 4),
+      labor_per_unit: roundTo(laborPerUnit, 4), base_unit_cost: roundTo(base, 4),
+      scrap_factor: roundTo(scrap, 6), unit_cost: roundTo(unitCost, 4),
+      cost_per_unit: roundTo(costPerUnit, 4), card_fee_per_sale: roundTo(cardFee, 4),
+      keep_per_sale: roundTo(keep, 4), margin_per_sale_pct: roundTo(marginPct, 2)
+    },
+    price: {value: roundTo(price, 2), suggested: roundTo(suggested, 2), from_margin: rack === null},
+    day: {days: days, hours_per_day: roundTo(hours, 2), hours_at_booth: roundTo(hoursAtBooth, 2),
+          setup_hours: roundTo(setupHours, 2), prep_cost: roundTo(prep, 2), fixed_cost: roundTo(fixed, 2)},
+    booth: {break_even_units: breakEven, break_even_revenue: breakEvenRevenue,
+            day_break_even_units: dayBreakEven,
+            sales_per_hour: salesPerHour === null ? null : roundTo(salesPerHour, 2),
+            minutes_per_sale: minutesPerSale === null ? null : roundTo(minutesPerSale, 1),
+            expected_units: expected, profit_at_expected: profit,
+            hourly_at_expected: hourly, margin_at_expected_pct: marginAtExpected},
+    stock: {units_brought: stock, stock_cost: stockCost, units_short: unitsShort,
+            unsold_units: unsold, unsold_cost: unsoldCost, sold_through_pct: soldThrough},
+    warnings: warnings
+  };
+}
+
+/* -------------------------------------------------------------------- UI */
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var state = {craft:"laser", fair:"craft"};
+
+  function money(v){ return v === null || v === undefined ? "—" : "$" + Number(v).toFixed(2); }
+
+  var craftBox = $("crafts");
+  Object.keys(CRAFTS).forEach(function(id){
+    var b = document.createElement("button");
+    b.type = "button"; b.textContent = CRAFTS[id].label; b.setAttribute("data-craft", id);
+    b.setAttribute("aria-pressed", id === state.craft ? "true" : "false");
+    b.addEventListener("click", function(){ setCraft(id); });
+    craftBox.appendChild(b);
+  });
+
+  var fairSel = $("fair");
+  Object.keys(FAIRS).forEach(function(id){
+    var o = document.createElement("option");
+    o.value = id; o.textContent = FAIRS[id].label;
+    fairSel.appendChild(o);
+  });
+
+  function setCraft(id){
+    state.craft = id;
+    var c = CRAFTS[id];
+    $("material").value = c.material; $("packaging").value = c.packaging;
+    $("minutes").value = c.minutes;   $("labor").value = c.labor;
+    $("failure").value = c.failure;   $("rack").value = "";
+    Array.prototype.forEach.call(craftBox.children, function(b){
+      b.setAttribute("aria-pressed", b.getAttribute("data-craft") === id ? "true" : "false");
+    });
+    render();
+  }
+
+  function setFair(id){
+    state.fair = id;
+    var f = FAIRS[id];
+    $("fee").value = f.fee; $("travel").value = f.travel; $("other").value = f.other;
+    $("days").value = f.days; $("hours").value = f.hours; $("setup").value = f.setup;
+    $("stock").value = f.stock; $("expect").value = f.expect;
+    render();
+  }
+
+  function readInput(){
+    var rack = $("rack").value;
+    return {
+      material_cost: num($("material").value), packaging: num($("packaging").value),
+      minutes: num($("minutes").value), labor_rate: num($("labor").value),
+      failure: num($("failure").value), margin: num($("margin").value, 55), step: 0.5,
+      rack_price: rack === "" ? null : num(rack),
+      card_pct: num($("cardPct").value, 2.6), card_fixed: num($("cardFixed").value, 0.10),
+      fee: num($("fee").value), travel: num($("travel").value), other: num($("other").value),
+      days: num($("days").value, 1), hours: num($("hours").value),
+      setup_hours: num($("setup").value), stock: num($("stock").value), expect: num($("expect").value)
+    };
+  }
+
+  function render(){
+    var r = boothOf(readInput());
+    var b = r.breakdown, bo = r.booth, d = r.day, s = r.stock;
+
+    $("be").textContent = bo.break_even_units === null ? "never" : bo.break_even_units + " pcs";
+    $("pace").textContent = bo.minutes_per_sale === null ? "—" : bo.minutes_per_sale.toFixed(1) + " min";
+    $("profit").textContent = bo.profit_at_expected === null ? "—" : money(bo.profit_at_expected);
+    $("hour").textContent = bo.hourly_at_expected === null ? "—" : money(bo.hourly_at_expected);
+
+    $("kpiBe").className = bo.break_even_units !== null && s.units_brought > 0 && bo.break_even_units > s.units_brought ? "neg" : "";
+    $("kpiProfit").className = bo.profit_at_expected === null ? "" : (bo.profit_at_expected < 0 ? "neg" : "pos");
+    $("kpiHour").className = bo.hourly_at_expected === null ? "" : (bo.hourly_at_expected < 0 ? "neg" : "pos");
+
+    var share = (bo.break_even_units !== null && s.units_brought > 0)
+      ? Math.min(100, (bo.break_even_units / s.units_brought) * 100) : 0;
+    $("barFill").style.width = share.toFixed(1) + "%";
+    $("barNote").textContent = bo.break_even_units === null
+      ? "At this price a sale keeps nothing, so no number of pieces pays for the booth."
+      : (s.units_brought > 0
+        ? "Break-even is " + Math.round(share) + "% of the " + s.units_brought + " pieces on the table."
+        : "Enter the pieces you can bring to compare them with break-even.");
+
+    $("cost").textContent = money(b.cost_per_unit);
+    $("tag").textContent = money(r.price.value) + (r.price.from_margin ? "" : " (yours)");
+    $("cardFee").textContent = money(b.card_fee_per_sale);
+    $("keep").textContent = money(b.keep_per_sale) + " (" + b.margin_per_sale_pct.toFixed(1) + "%)";
+    $("prep").textContent = money(d.prep_cost);
+    $("dayCost").textContent = money(d.fixed_cost - d.prep_cost);
+    $("fixed").textContent = money(d.fixed_cost);
+    $("beRevenue").textContent = money(bo.break_even_revenue);
+    $("stockCost").textContent = money(s.stock_cost);
+    $("unsold").textContent = s.unsold_units === null ? "—"
+      : s.unsold_units + " pcs · " + money(s.unsold_cost);
+
+    var box = $("warnings");
+    box.innerHTML = "";
+    if (r.warnings.length){
+      box.hidden = false;
+      r.warnings.forEach(function(w){
+        var p = document.createElement("p"); p.textContent = w; box.appendChild(p);
+      });
+    } else { box.hidden = true; }
+  }
+
+  ["material","packaging","minutes","labor","failure","rack","fee","travel","other",
+   "days","hours","setup","stock","expect","margin","cardPct","cardFixed"].forEach(function(id){
+    $(id).addEventListener("input", render);
+  });
+  fairSel.addEventListener("change", function(){ setFair(fairSel.value); });
+
+  fairSel.value = state.fair;
+  setFair(state.fair);
+  setCraft(state.craft);
+})();
+</script>
+</body>
+</html>
