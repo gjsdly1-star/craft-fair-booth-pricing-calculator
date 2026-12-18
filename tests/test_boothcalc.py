@@ -236,7 +236,7 @@ class TestThePage(unittest.TestCase):
     def test_the_page_offers_the_online_tool_and_the_paid_app(self):
         self.assertIn("https://craftquote-14u.pages.dev/tools/craft-fair-booth-profit-calculator", self.html)
         self.assertIn("https://gjsdly.gumroad.com/l/craftquote-pro", self.html)
-        self.assertIn("https://gjsdly.gumroad.com/l/craftquote-pricing-booth-kit", self.html)
+        self.assertIn("https://craftquote-14u.pages.dev/free/", self.html)
         self.assertIn("CraftQuote Pro", self.html)
 
     def test_the_page_carries_the_nine_crafts_and_three_fairs(self):
